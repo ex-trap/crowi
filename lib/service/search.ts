@@ -104,8 +104,23 @@ export default class Search {
     }
   }
 
-  isES7() {
-    return this.esVersion.startsWith('7')
+  esMajorVersion() {
+    const major = parseInt(this.esVersion.split('.')[0], 10)
+    return Number.isNaN(major) ? 0 : major
+  }
+
+  // ES 7 以降は ES7 クライアントと typeless なマッピングを使う
+  isES7OrLater() {
+    return this.esMajorVersion() >= 7
+  }
+
+  // ES 8 はマッピングの書式が変わり（日付フォーマット、sudachi プラグインの設定）、ES 7 用のものを使えない
+  mappingDirName() {
+    const major = this.esMajorVersion()
+    if (major >= 8) {
+      return 'es8'
+    }
+    return major === 7 ? 'es7' : 'es6'
   }
 
   registerUpdateEvent() {
@@ -126,7 +141,7 @@ export default class Search {
 
     await this.checkESVersion()
 
-    if (this.isES7()) {
+    if (this.isES7OrLater()) {
       this.client = new ElasticsearchClient(new ES7Client({ node, requestTimeout }))
     }
 
@@ -145,7 +160,7 @@ export default class Search {
     if ('analysis-sudachi' in this.esPluginNames) {
       fileName = 'mappings-sudachi.json'
     }
-    const dirName = this.isES7() ? 'es7' : 'es6'
+    const dirName = this.mappingDirName()
 
     const filePath = path.join(resourceDir, 'search', dirName, fileName)
     return JSON.parse(fs.readFileSync(filePath).toString())
@@ -314,8 +329,18 @@ export default class Search {
     return this.client.indices.updateAliases({ body: { actions } })
   }
 
-  getType() {
-    return this.isES7() ? '_doc' : 'pages'
+  // ES 8 で mapping type が廃止されたので、ES 8 以降は型を指定しない
+  getType(): string | null {
+    const major = this.esMajorVersion()
+    if (major >= 8) {
+      return null
+    }
+    return major === 7 ? '_doc' : 'pages'
+  }
+
+  typeField(): { _type?: string } {
+    const type = this.getType()
+    return type === null ? {} : { _type: type }
   }
 
   prepareBodyForUpdate(body, page, index = null) {
@@ -326,7 +351,7 @@ export default class Search {
     const command = {
       update: {
         _index: index || this.indexNames.current,
-        _type: this.getType(),
+        ...this.typeField(),
         _id: page._id.toString(),
       },
     }
@@ -356,7 +381,7 @@ export default class Search {
     const command = {
       index: {
         _index: index || this.indexNames.current,
-        _type: this.getType(),
+        ...this.typeField(),
         _id: page._id.toString(),
       },
     }
@@ -386,7 +411,7 @@ export default class Search {
     const command = {
       delete: {
         _index: index || this.indexNames.current,
-        _type: this.getType(),
+        ...this.typeField(),
         _id: page._id.toString(),
       },
     }

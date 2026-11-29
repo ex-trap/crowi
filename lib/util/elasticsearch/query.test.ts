@@ -51,6 +51,18 @@ describe('createBaseQuery', () => {
       },
     })
   })
+
+  it('should omit type when type is null', () => {
+    const query = createBaseQuery({ index, type: null })
+    expect(query).toEqual({
+      index,
+      body: {
+        query: {},
+        _source: defaultFields,
+      },
+    })
+    expect('type' in query).toBe(false)
+  })
 })
 
 describe('createFunctionScoreQuery', () => {

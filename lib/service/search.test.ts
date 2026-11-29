@@ -30,6 +30,33 @@ describe('Search client', () => {
     })
   })
 
+  describe('Search ES version handling', () => {
+    const page = { _id: 'pageid' }
+
+    afterEach(() => {
+      searcher.esVersion = 'unknown'
+    })
+
+    test.each([
+      ['6.8.0', false, 'pages'],
+      ['7.10.2', true, '_doc'],
+      ['8.17.10', true, null],
+      ['unknown', false, 'pages'],
+    ])('ES %s', (version, es7OrLater, type) => {
+      searcher.esVersion = version
+      expect(searcher.isES7OrLater()).toBe(es7OrLater)
+      expect(searcher.getType()).toBe(type)
+
+      const body: any[] = []
+      searcher.prepareBodyForDelete(body, page)
+      const expected: Record<string, string> = { _index: 'crowi-current', _id: 'pageid' }
+      if (type !== null) {
+        expected._type = type
+      }
+      expect(body).toEqual([{ delete: expected }])
+    })
+  })
+
   describe('Search.parseUri error on not start with http', () => {
     test('should throw error', () => {
       expect(() => searcher.parseUri('elasticsearch:9200/')).toThrow(/URL for Elasticsearch should starts with http/)

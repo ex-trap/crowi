@@ -49,17 +49,18 @@ export const pipe: Pipe = (v: any, ...fs: ((a: any) => any)[]) => fs.reduce((pre
 
 export type BaseQueryParams = {
   index: string
-  type?: string
+  // null を渡すと型を指定しない（ES 8 以降）
+  type?: string | null
   fields?: string[]
 }
 
-export type BaseQueryResponse = { index: string; type: string; body: { query: Record<string, any>; _source: string[] } }
+export type BaseQueryResponse = { index: string; type?: string; body: { query: Record<string, any>; _source: string[] } }
 
 export const createBaseQuery = (params: BaseQueryParams): BaseQueryResponse => {
   const { index, type = defaultType, fields = defaultFields } = params
   return {
     index,
-    type,
+    ...(type === null ? {} : { type }),
     body: {
       query: {},
       _source: fields,
