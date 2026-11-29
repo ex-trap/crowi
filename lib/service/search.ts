@@ -154,10 +154,10 @@ export default class Search {
     const { resourceDir } = this.crowi
 
     let fileName = 'mappings.json'
-    if ('analysis-kuromoji' in this.esPluginNames) {
+    if (this.esPluginNames.includes('analysis-kuromoji')) {
       fileName = 'mappings-kuromoji.json'
     }
-    if ('analysis-sudachi' in this.esPluginNames) {
+    if (this.esPluginNames.includes('analysis-sudachi')) {
       fileName = 'mappings-sudachi.json'
     }
     const dirName = this.mappingDirName()

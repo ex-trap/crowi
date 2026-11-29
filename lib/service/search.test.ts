@@ -57,6 +57,40 @@ describe('Search client', () => {
     })
   })
 
+  describe('Search.requireMappingFile', () => {
+    afterEach(() => {
+      searcher.esVersion = 'unknown'
+      searcher.esPluginNames = []
+    })
+
+    const usesAnalyzer = (mapping, analyzer: string) => JSON.stringify(mapping).includes(`"analyzer":"${analyzer}"`)
+
+    test.each([
+      ['8.17.10', ['analysis-sudachi'], 'sudachi_analyzer'],
+      ['7.10.2', ['analysis-sudachi'], 'sudachi_analyzer'],
+      ['7.10.2', ['analysis-kuromoji'], 'kuromoji'],
+      ['6.8.0', ['analysis-sudachi'], 'sudachi_analyzer'],
+    ])('ES %s with %j uses %s', (version, plugins, analyzer) => {
+      searcher.esVersion = version
+      searcher.esPluginNames = plugins
+      expect(usesAnalyzer(searcher.requireMappingFile(), analyzer)).toBe(true)
+    })
+
+    test('should use plain mapping without analysis plugins', () => {
+      searcher.esVersion = '8.17.10'
+      const mapping = searcher.requireMappingFile()
+      expect(usesAnalyzer(mapping, 'sudachi_analyzer')).toBe(false)
+      expect(usesAnalyzer(mapping, 'kuromoji')).toBe(false)
+    })
+
+    test('should use split_mode for sudachi on ES 8', () => {
+      searcher.esVersion = '8.17.10'
+      searcher.esPluginNames = ['analysis-sudachi']
+      const { tokenizer } = searcher.requireMappingFile().settings.analysis
+      expect(tokenizer.sudachi_tokenizer).toEqual({ type: 'sudachi_tokenizer', split_mode: 'C' })
+    })
+  })
+
   describe('Search.parseUri error on not start with http', () => {
     test('should throw error', () => {
       expect(() => searcher.parseUri('elasticsearch:9200/')).toThrow(/URL for Elasticsearch should starts with http/)

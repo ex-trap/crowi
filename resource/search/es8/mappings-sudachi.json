@@ -13,6 +13,10 @@
         "english_possessive_stemmer": {
           "type": "stemmer",
           "language": "possessive_english"
+        },
+        "sudachi_search_split": {
+          "type": "sudachi_split",
+          "mode": "search"
         }
       },
       "tokenizer": {
@@ -24,7 +28,7 @@
         },
         "sudachi_tokenizer": {
           "type": "sudachi_tokenizer",
-          "mode": "search"
+          "split_mode": "C"
         }
       },
       "analyzer": {
@@ -33,7 +37,7 @@
           "filter": ["english_possessive_stemmer", "lowercase", "english_stop", "english_stemmer"]
         },
         "sudachi_analyzer": {
-          "filter": [],
+          "filter": ["sudachi_search_split"],
           "tokenizer": "sudachi_tokenizer",
           "type": "custom"
         }
